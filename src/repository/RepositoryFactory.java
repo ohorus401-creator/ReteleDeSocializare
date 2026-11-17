@@ -9,7 +9,11 @@ import validation.Validator;
 import java.io.FileReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
+import java.util.function.Supplier;
 
 /**
  * Factory that creates the repositories of the application.
@@ -60,20 +64,15 @@ public class RepositoryFactory {
      */
     public Repository<Long, Utilizator> createUtilizatorRepository(Validator<Utilizator> validator){
         RepositoryType type = getType();
-        switch (type){
-            case MEMORY: return new InMemoryRepository<>();
-            case FILE: {
-                String path = getValue("file.utilizatori");
-                return new UtilizatorFileRepository(path,validator);
-            }
-            case DATABASE: {
-                String url = getValue("db.url");
-                String user = getValue("db.user");
-                String password = getValue("db.password");
+        Map<RepositoryType, Supplier<Repository<Long, Utilizator>>> repos = new HashMap<>();
+        repos.put(RepositoryType.MEMORY, InMemoryRepository::new);
+        repos.put(RepositoryType.FILE, () -> new UtilizatorFileRepository(getValue("file.utilizatori"), validator));
+        repos.put(RepositoryType.DATABASE, () -> new UtilizatorDbRepository(validator,
+                getValue("db.url"),getValue("db.user"),getValue("db.password")));
 
-                return new UtilizatorDbRepository(validator,url, user, password);
-            }
-        } throw new RepositoryException("Tip de persistenta necunoscut: " + type);
+        return Optional.ofNullable(repos.get(type))
+                .orElseThrow( () -> new RepositoryException("Tip de persistenta necunoscut: " + type))
+                .get();
     }
 
     /**
@@ -86,19 +85,15 @@ public class RepositoryFactory {
      */
     public Repository<Tuple<Long,Long>, Prietenie> createPrietenieRepository(Validator<Prietenie> validator){
         RepositoryType type = getType();
-        switch (type){
-            case MEMORY: return new InMemoryRepository<>();
-            case FILE: {
-                String path = getValue("file.prietenii");
-                return new PrietenieFileRepository(path,validator);
-            }
-            case DATABASE: {
-                String url = getValue("db.url");
-                String user = getValue("db.user");
-                String password = getValue("db.password");
+        Map<RepositoryType, Supplier<Repository<Tuple<Long,Long>, Prietenie>>> repos = new HashMap<>();
 
-                return new PrietenieDbRepository(validator,url, user, password);
-            }
-        } throw new RepositoryException("Tip de persistenta necunoscut: " + type);
+        repos.put(RepositoryType.MEMORY, InMemoryRepository::new);
+        repos.put(RepositoryType.FILE, () -> new PrietenieFileRepository(getValue("file.prietenii"), validator));
+        repos.put(RepositoryType.DATABASE, () -> new PrietenieDbRepository(validator,
+                getValue("db.url"),getValue("db.user"),getValue("db.password")));
+
+        return Optional.ofNullable(repos.get(type))
+                .orElseThrow( () -> new RepositoryException("Tip de persistenta necunoscut: " + type))
+                .get();
     }
 }

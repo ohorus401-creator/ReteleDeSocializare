@@ -2,6 +2,7 @@ import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
 import exceptions.RepositoryException;
+import exceptions.ValidationException;
 import repository.Repository;
 import repository.RepositoryFactory;
 import service.PrietenieService;
@@ -10,6 +11,9 @@ import service.UserService;
 import ui.ConsoleUI;
 import validation.PrietenieValidator;
 import validation.UserValidator;
+import validation.Validator;
+
+import java.util.List;
 
 /**
  * Entry point of the application. It creates the repositories through the
@@ -25,7 +29,12 @@ public class Main {
         try {
             RepositoryFactory factory = new RepositoryFactory();
 
-            UserValidator userValidator = new UserValidator();
+            Validator<Utilizator> regula = u -> {
+                if(u.getNume().equals((u.getPrenume())))
+                    throw new ValidationException((List.of("Numele si prenumele nu pot fi identice!")));
+            };
+
+            Validator<Utilizator> userValidator = new UserValidator().andThen(regula);
             PrietenieValidator prietenieValidator = new PrietenieValidator();
 
             Repository<Long, Utilizator> repoUser = factory.createUtilizatorRepository(userValidator);

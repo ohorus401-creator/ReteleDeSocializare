@@ -12,6 +12,8 @@ import validation.Validator;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Service that manages the users of the network.
@@ -37,21 +39,23 @@ public class UserService {
     /**
      * Adds a new user.
      *
-     * @param id the id of the user
      * @param prenume the first name of the user
      * @param nume the last name of the user
+     * @return the id given by the storage to the new user.
      * @throws ValidationException if the user data is not valid
-     * @throws DuplicateEntityException if a user with the given id already exists
+     * @throws DuplicateEntityException if the storage reports that the user already exists
      * @throws RepositoryException if saving the user fails
      */
-    public void addUser(Long id, String prenume, String nume){
-        Utilizator user = new Utilizator(id, prenume, nume);
+    public Long addUser(String prenume, String nume){
+        Utilizator user = new Utilizator(null, prenume, nume);
 
         validator.validate(user);
         Utilizator exist = repoUser.save(user);
         if (exist != null){
             throw new DuplicateEntityException("ID ul utilizatorului exista deja in sistem!");
         }
+
+        return user.getId();
     }
 
     /**
@@ -63,20 +67,12 @@ public class UserService {
      */
     public void removeUser(Long id){
 
-        Utilizator exist = repoUser.delete(id);
-        if (exist == null){
-            throw new InexistentIdException("Nu exista un user salvat cu acest id in sistem!");
-        }
+        Optional.ofNullable(repoUser.delete(id))
+                .orElseThrow(() -> new InexistentIdException("Nu exista un user salvat cu acest id in sistem!"));
 
-        List<Prietenie> prietenii = repoPrietenie.findAll();
-        for (Prietenie pr : prietenii){
-            Long a = pr.getIdUser1();
-            Long b = pr.getIdUser2();
-
-            if (Objects.equals(a, id) || Objects.equals(b, id)){
-                repoPrietenie.delete(pr.getId());
-            }
-        }
+        repoPrietenie.findAll().stream()
+                .filter(p -> Objects.equals(p.getIdUser1(), id) || Objects.equals(p.getIdUser2(), id))
+                .forEach(p -> repoPrietenie.delete(p.getId()));
     }
 
     /**
@@ -92,7 +88,16 @@ public class UserService {
      * @param id the id of the user
      * @return the user, or null if it does not exist
      */
-    public Utilizator findAfterId(Long id){
-        return repoUser.findOne(id);
+    public Optional<Utilizator> findAfterId(Long id){
+        return Optional.ofNullable(repoUser.findOne(id));
+    }
+
+    /**
+     * Finds all the users that satisfy a given condition
+     * @param criteriu  the condition a user must satisfy
+     * @return a list with all the users that satisfy the given condition
+     */
+    public List<Utilizator> cautaUtilizatori(Predicate<Utilizator> criteriu){
+        return repoUser.findAll(criteriu);
     }
 }

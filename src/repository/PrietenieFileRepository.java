@@ -47,3 +47,4 @@ public class PrietenieFileRepository extends AbstractFileRepository<Tuple<Long,L
         return entity.getIdUser1() + ";" + entity.getIdUser2() + ";" + entity.getData();
     }
 }
+

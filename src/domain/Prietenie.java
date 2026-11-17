@@ -52,5 +52,11 @@ public class Prietenie extends Entity<Tuple<Long,Long>>{
     public LocalDateTime getData() {
         return data;
     }
+
+    @Override
+    public String toString() {
+        return getId() + ": User 1: " + getIdUser1() + ", User 2: " + getIdUser2();
+    }
+
 }
 

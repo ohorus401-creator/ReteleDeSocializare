@@ -59,4 +59,9 @@ public class Utilizator extends Entity<Long> {
     public void setNume(String nume) {
         this.nume = nume;
     }
+
+    @Override
+    public String toString() {
+        return "(" + getId() + "): " + prenume + ", " + nume;
+    }
 }

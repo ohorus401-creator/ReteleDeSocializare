@@ -13,6 +13,7 @@ import validation.Validator;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Service that manages the friendships between users.
@@ -35,6 +36,11 @@ public class PrietenieService {
         this.repoUser = repoUser;
     }
 
+    private void exista(Long id){
+        Optional.ofNullable(repoUser.findOne(id))
+                .orElseThrow( () -> new InexistentIdException("Utilizatorul cu id ul " + id + " nu exista!") );
+    }
+
     /**
      * Adds a friendship between two registered users.
      * @param id1 the id of the first user
@@ -48,16 +54,8 @@ public class PrietenieService {
         Prietenie p = new Prietenie(id1, id2, LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
         validator.validate(p);
 
-        Utilizator user1 = repoUser.findOne(id1);
-        Utilizator user2 = repoUser.findOne(id2);
-
-        if (user1 == null){
-            throw new InexistentIdException("Utilizatorul cu id ul " + id1 + " nu exista!");
-        }
-
-        if (user2 == null){
-            throw new InexistentIdException("Utilizatorul cu id ul " + id2 + " nu exista!");
-        }
+        exista(id1);
+        exista(id2);
 
         if( repoPrietenie.save(p) != null ){
             throw new DuplicateEntityException("Prietenia dintre cei 2 utilizatori este deja inregistrata!");
@@ -76,20 +74,11 @@ public class PrietenieService {
         Prietenie p = new Prietenie(id1, id2, LocalDateTime.now());
         validator.validate(p);
 
-        Utilizator user1 = repoUser.findOne(id1);
-        Utilizator user2 = repoUser.findOne(id2);
+        exista(id1);
+        exista(id2);
 
-        if (user1 == null){
-            throw new InexistentIdException("Utilizatorul cu id ul " + id1 + " nu exista!");
-        }
-
-        if (user2 == null){
-            throw new InexistentIdException("Utilizatorul cu id ul " + id2 + " nu exista!");
-        }
-
-        if (repoPrietenie.delete(p.getId()) == null){
-            throw new InexistentIdException("Prietenia nu exista!");
-        }
+        Optional.ofNullable(repoPrietenie.delete(p.getId()))
+                .orElseThrow(() -> new InexistentIdException("Prietenia nu exista!"));
     }
 
     /**
@@ -99,14 +88,10 @@ public class PrietenieService {
      * @throws RepositoryException if updating the storage fails
      */
     public void removeOrphanFriendships() {
-        for (Prietenie friendship : repoPrietenie.findAll()) {
-            Long id1 = friendship.getIdUser1();
-            Long id2 = friendship.getIdUser2();
-
-            if (repoUser.findOne(id1) == null || repoUser.findOne(id2) == null) {
-                repoPrietenie.delete(friendship.getId());
-            }
-        }
+        repoPrietenie.findAll().stream()
+                .filter(p -> repoUser.findOne(p.getIdUser1()) == null || repoUser.findOne(p.getIdUser2()) == null)
+                .forEach(p -> { repoPrietenie.delete(p.getId());}
+                );
     }
 
     /**

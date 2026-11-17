@@ -6,6 +6,8 @@ import domain.Utilizator;
 import repository.Repository;
 
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Service that computes information about the communities of the network.
@@ -30,21 +32,18 @@ public class ReteaService {
      * @return a map with users ids as keys and a list of its friends ids as values
      */
     private Map<Long, List<Long>> construiesteGraf(){
-        Map<Long, List<Long>> graf = new HashMap<>();
+        List<Prietenie> prietenii = repoPrietenie.findAll();
 
-        for ( Utilizator user : repoUser.findAll()){
-            graf.put(user.getId(), new ArrayList<>());
-        }
+        return repoUser.findAll().stream()
+                .map(Utilizator::getId) // selecteaza doar id urile utilizatorilor
+                .collect(Collectors.toMap( // creeaza un dictionar cu id ul userului si prieteniile acestuia
+                        Function.identity(), // ia id ul si l pune cheie in dictionar (key mapper)
+                        id -> prietenii.stream() // (value mapper)
+                                .filter(p -> p.getIdUser1().equals(id) || p.getIdUser2().equals(id)) // filtreaza doar prieteniile care contin id ul respectiv
+                                .map(p -> p.getIdUser1().equals(id) ? p.getIdUser2() : p.getIdUser1())  // daca id e user 1, returneaza user 2, altfel returneaza user1
+                                .collect(Collectors.toList())) // formeaza o lista cu toti prietenii user ului cu id-ul 'id'
+                );
 
-        for ( Prietenie pr : repoPrietenie.findAll()){
-            Long user1ID = pr.getIdUser1();
-            Long user2ID = pr.getIdUser2();
-
-            graf.get(user1ID).add(user2ID);
-            graf.get(user2ID).add(user1ID);
-        }
-
-        return graf;
     }
 
     /**
@@ -52,11 +51,23 @@ public class ReteaService {
      */
     private void dfs(Long nod, Map<Long, List<Long>> graf, Set<Long> vizitati){
         vizitati.add(nod);
-        for (Long vecin : graf.get(nod)){
-            if (!vizitati.contains(vecin)){
-                dfs(vecin, graf, vizitati);
-            }
-        }
+        graf.getOrDefault(nod, List.of()).stream()  // getOrDefault previne cazul in care un nod nu are nicun vecin
+                .filter(vecin -> !vizitati.contains(vecin))
+                .forEach(vecin -> dfs(vecin, graf, vizitati));
+    }
+
+    private Set<Long> componentaDin(Long id, Map<Long, List<Long>> graf) {
+        Set<Long> componenta = new HashSet<>();
+        dfs(id, graf, componenta);
+        return componenta;
+    }
+
+    private List<Set<Long>> gasesteComunitati() {
+            Map<Long, List<Long>> graf = construiesteGraf();
+            return graf.keySet().stream()//selecteaza doar id urile userilor din graf
+                    .map(id -> componentaDin(id, graf)) // pentru fiecare id  returneaza componenta conexa din care face parte
+                    .distinct() //filtreaza doar componentele distince
+                    .collect(Collectors.toList()); // formeaza o lista cu componentele distince gasite in graf
     }
 
     /**
@@ -66,49 +77,18 @@ public class ReteaService {
      * @return the number of communities
      */
     public int numarComunitati(){
-        Map<Long, List<Long>> graf = construiesteGraf();
-        Set<Long> vizitati = new HashSet<>();
-        int contor = 0;
-        for( Long id : graf.keySet()){
-            if (!vizitati.contains(id)){
-                contor++;
-                dfs(id,graf,vizitati);
-            }
-        }
-        return contor;
+        return gasesteComunitati().size();
     }
 
     /**
      * Finds the community with the most users.
      *
      * @return the ids of the users in the largest community,
-     *         or null if the network has no users
+     *         an empty set if the network has no users
      */
     public Set<Long> ceaMaiMareComunitate(){
-        Map<Integer, Set<Long>> componenteConexe = new HashMap<>();
-        Map<Long, List<Long>> graf = construiesteGraf();
-        Set<Long> vizitati = new HashSet<>();
-        int contor = 0;
-        for( Long id : graf.keySet() ){
-            if (!vizitati.contains(id)){
-                Set<Long> componenta = new HashSet<>();
-                dfs(id,graf,componenta);
-                vizitati.addAll(componenta);
-                contor++;
-                componenteConexe.put(contor,componenta);
-            }
-        }
-
-        int max = 0;
-        int key = -1;
-        for ( Integer id : componenteConexe.keySet() ){
-            Set<Long> comp = componenteConexe.get(id);
-            if (comp.size() > max){
-                max = comp.size();
-                key = id;
-            }
-        }
-
-        return componenteConexe.get(key);
+            return gasesteComunitati().stream()
+                    .max(Comparator.comparingInt(Set::size))
+                    .orElse(Collections.emptySet());
     }
 }
