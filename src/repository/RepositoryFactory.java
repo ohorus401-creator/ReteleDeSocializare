@@ -56,6 +56,22 @@ public class RepositoryFactory {
     }
 
     /**
+     * Returns the page size read from the configuration.
+     *
+     * @return the page size read from the configuration
+     * @throws RepositoryException if the key is missing or is not an integer.
+     */
+    public int getPageSize(){
+        String size = getValue("page.size");
+
+        try{
+            return Integer.parseInt(size);
+        } catch (NumberFormatException e){
+            throw new RepositoryException("Dimensiunea paginii trebuie sa fie un numar intreg!", e);
+        }
+    }
+
+    /**
      * Creates the repository of the users, for the configured persistence type.
      * @param validator validator used for the users
      * @return the repository of the users
@@ -73,6 +89,26 @@ public class RepositoryFactory {
         return Optional.ofNullable(repos.get(type))
                 .orElseThrow( () -> new RepositoryException("Tip de persistenta necunoscut: " + type))
                 .get();
+    }
+
+    /**
+     * Creates the paging repository for users
+     *
+     * @param validator validator used for users
+     * @return empty if the persistence type isn't DATABASE
+     * @throws RepositoryException if the persistence type is unknown
+     */
+    public Optional<PagingRepository<Long, Utilizator>> createUtilizatorPagingRepository(Validator<Utilizator> validator){
+        RepositoryType type = getType();
+
+        if (type != RepositoryType.DATABASE){
+            return Optional.empty();
+
+        }
+
+        return Optional.of(new UtilizatorDbRepository(validator,
+                getValue("db.url"),getValue("db.user"),getValue("db.password")));
+
     }
 
     /**
@@ -95,5 +131,25 @@ public class RepositoryFactory {
         return Optional.ofNullable(repos.get(type))
                 .orElseThrow( () -> new RepositoryException("Tip de persistenta necunoscut: " + type))
                 .get();
+    }
+
+    /**
+     * Creates the paging repository for friendships
+     *
+     * @param validator validator used for friendship
+     * @return empty if the persistence type isn't DATABASE
+     * @throws RepositoryException if the persistence type is unknown
+     */
+    public Optional<FriendsPagingRepository> createPrieteniePagingRepository(Validator<Prietenie> validator){
+        RepositoryType type = getType();
+
+        if (type != RepositoryType.DATABASE){
+            return Optional.empty();
+
+        }
+
+        return Optional.of(new PrietenieDbRepository(validator,
+                getValue("db.url"),getValue("db.user"),getValue("db.password")));
+
     }
 }

@@ -6,10 +6,8 @@ import exceptions.DuplicateEntityException;
 import exceptions.InexistentIdException;
 import exceptions.RepositoryException;
 import exceptions.ValidationException;
-import service.CriteriiUtilizator;
-import service.PrietenieService;
-import service.ReteaService;
-import service.UserService;
+import service.*;
+import util.paging.Page;
 
 import java.util.Comparator;
 import java.util.List;
@@ -24,6 +22,8 @@ public class ConsoleUI {
     private final UserService userService;
     private final PrietenieService prietenieService;
     private final ReteaService reteaService;
+    private final PagingService pagingService;
+    private final int pageSize;
     private Scanner scanner;
 
     /**
@@ -32,11 +32,16 @@ public class ConsoleUI {
      * @param userService      service for the users
      * @param prietenieService service for the friendships
      * @param reteaService     service for the communities
+     * @param pagingService    service for the paginated lists, or null if the persistence type is not DATABASE
+     * @param pageSize         the number of elements on a page, from the configuration
      */
-    public ConsoleUI(UserService userService, PrietenieService prietenieService, ReteaService reteaService) {
+    public ConsoleUI(UserService userService, PrietenieService prietenieService, ReteaService reteaService,
+                     PagingService pagingService, int pageSize) {
         this.userService = userService;
         this.prietenieService = prietenieService;
         this.reteaService = reteaService;
+        this.pagingService = pagingService;
+        this.pageSize = pageSize;
         this.scanner = new Scanner(System.in);
     }
 
@@ -50,6 +55,8 @@ public class ConsoleUI {
         System.out.println("7.Afiseaza numarul de comunitati.");
         System.out.println("8.Afiseaza cea mai sociabila comunitate.");
         System.out.println("9.Cauta utilizator dupa prenume.");
+        System.out.println("10.Afiseaza utilizatorii pe pagini.");
+        System.out.println("11.Afiseaza prietenii unui utilizator pe pagini.");
         System.out.println("0.Exit");
     }
 
@@ -195,6 +202,122 @@ public class ConsoleUI {
         }
     }
 
+    private void afiseazaUtilizatoriPePagini(){
+        if( pagingService == null){
+            System.out.println("Paginarea este disponibila doar cu DATABASE!");
+            return;
+        }
+
+        int pagina = 0;
+        boolean running = true;
+        while (running){
+            try{
+                Page<Utilizator> page = pagingService.getUsersPage(pagina, pageSize);
+                long total = page.getTotalNumberOfElements();
+
+                if (total == 0){
+                    System.out.println("Nu exista utilizatori inregistrati!");
+                    return;
+                }
+
+                int nrPagini = pagingService.nrPagini(total, pageSize);
+
+                page.getElementsOnPage().forEach(System.out::println);
+                System.out.println("Pagina " + (pagina + 1) + " din " + nrPagini);
+                System.out.println("n = inainte, p = inapoi, 0 = iesire");
+
+                String comanda = scanner.nextLine().trim();
+                switch (comanda) {
+                    case "n": {
+                        if (pagina + 1 >= nrPagini){
+                            System.out.println("Nu mai sunt pagini!");
+                        } else{
+                            pagina += 1;
+                        }
+                        break;
+                    }
+
+                    case "p": {
+                        if (pagina <= 0){
+                            System.out.println("Nu mai sunt pagini!");
+                        } else{
+                            pagina -= 1;
+                        }
+                        break;
+                    }
+
+                    case "0": running = false; break;
+                    default: System.out.println("Comanda invalida!");
+                }
+
+
+            } catch (RepositoryException | IllegalArgumentException e){
+                System.out.println(e.getMessage());
+                return;
+            }
+        }
+    }
+
+    private void afiseazaPrieteniPePagina() {
+        if( pagingService == null){
+            System.out.println("Paginarea este disponibila doar cu DATABASE!");
+            return;
+        }
+
+        System.out.println("Introdu id ul unui utilizator: ");
+        String input = scanner.nextLine();
+        Long id = Long.parseLong(input);
+
+        int pagina = 0;
+        boolean running = true;
+        while (running){
+            try{
+                Page<Utilizator> page = pagingService.getFriendsPage(id, pagina, pageSize);
+                long total = page.getTotalNumberOfElements();
+
+                if (total == 0){
+                    System.out.println("Nu exista prietenii inregistrate!");
+                    return;
+                }
+
+                int nrPagini = pagingService.nrPagini(total, pageSize);
+
+                page.getElementsOnPage().forEach(System.out::println);
+                System.out.println("Pagina " + (pagina + 1) + " din " + nrPagini);
+                System.out.println("n = inainte, p = inapoi, 0 = iesire");
+
+                String comanda = scanner.nextLine().trim();
+                switch (comanda) {
+                    case "n": {
+                        if (pagina + 1 >= nrPagini){
+                            System.out.println("Nu mai sunt pagini!");
+                        } else{
+                            pagina += 1;
+                        }
+                        break;
+                    }
+
+                    case "p": {
+                        if (pagina <= 0){
+                            System.out.println("Nu mai sunt pagini!");
+                        } else{
+                            pagina -= 1;
+                        }
+                        break;
+                    }
+
+                    case "0": running = false; break;
+                    default: System.out.println("Comanda invalida!");
+                }
+
+
+            } catch (RepositoryException | IllegalArgumentException e){
+                System.out.println(e.getMessage());
+                return;
+            }
+        }
+    }
+
 
     /**
      * Shows the menu and runs the commands chosen by the user, until the user exits.
@@ -216,6 +339,9 @@ public class ConsoleUI {
                 case "7": numarComunitati(); break;
                 case "8": ceaMaiSociabilaComunitate(); break;
                 case "9": cautaDupaPrenume(); break;
+                case "10": afiseazaUtilizatoriPePagini(); break;
+                case "11": afiseazaPrieteniPePagina(); break;
+
                 default: System.out.println("Comanda invalida!");
             }
         }

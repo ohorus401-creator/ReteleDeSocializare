@@ -3,8 +3,8 @@ import domain.Tuple;
 import domain.Utilizator;
 import exceptions.RepositoryException;
 import exceptions.ValidationException;
-import repository.Repository;
-import repository.RepositoryFactory;
+import repository.*;
+import service.PagingService;
 import service.PrietenieService;
 import service.ReteaService;
 import service.UserService;
@@ -14,6 +14,7 @@ import validation.UserValidator;
 import validation.Validator;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Entry point of the application. It creates the repositories through the
@@ -37,6 +38,17 @@ public class Main {
             Validator<Utilizator> userValidator = new UserValidator().andThen(regula);
             PrietenieValidator prietenieValidator = new PrietenieValidator();
 
+            Optional<PagingRepository<Long, Utilizator>> pagingUsers = factory.createUtilizatorPagingRepository(userValidator);
+            Optional<FriendsPagingRepository> pagingFriends = factory.createPrieteniePagingRepository(prietenieValidator);
+
+            PagingService pagingService = null;
+
+            if(pagingUsers.isPresent() && pagingFriends.isPresent()){
+                pagingService = new PagingService(pagingUsers.get(), pagingFriends.get());
+            }
+
+            int pageSize = factory.getPageSize();
+
             Repository<Long, Utilizator> repoUser = factory.createUtilizatorRepository(userValidator);
             Repository<Tuple<Long, Long>, Prietenie> repoPrietenie = factory.createPrietenieRepository(prietenieValidator);
 
@@ -46,7 +58,7 @@ public class Main {
 
             prietenieService.removeOrphanFriendships();
 
-            ConsoleUI ui = new ConsoleUI(userService, prietenieService, reteaService);
+            ConsoleUI ui = new ConsoleUI(userService, prietenieService, reteaService, pagingService, pageSize);
             ui.runUi();
         } catch (RepositoryException e) {
             System.err.println("Eroare la initializarea aplicatiei: " + e.getMessage());

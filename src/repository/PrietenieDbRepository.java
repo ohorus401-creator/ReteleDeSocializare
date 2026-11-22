@@ -4,6 +4,8 @@ import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
 import exceptions.RepositoryException;
+import util.paging.Page;
+import util.paging.Pageable;
 import validation.Validator;
 
 import java.sql.*;
@@ -14,7 +16,7 @@ import java.util.List;
 /**
  * Repository that keeps the friendships in a PostgreSQL database.
  */
-public class PrietenieDbRepository implements Repository<Tuple<Long,Long>, Prietenie> {
+public class PrietenieDbRepository implements Repository<Tuple<Long,Long>, Prietenie>, FriendsPagingRepository {
     private final Validator<Prietenie> validator;
     private final String url;
     private final String user;
@@ -223,4 +225,67 @@ public class PrietenieDbRepository implements Repository<Tuple<Long,Long>, Priet
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Page<Utilizator> findFriendsOnPage(Long userId, Pageable pageable){
+
+        if ( userId == null){
+            throw new IllegalArgumentException("Id ul nu poate fi null!");
+        }
+
+        String sql1 = """
+                SELECT u.id, u.first_name, u.last_name
+                FROM friendships f
+                JOIN users u ON u.id = CASE WHEN f.id1 = ? THEN f.id2 ELSE f.id1 END
+                WHERE f.id1 = ? OR f.id2 = ?
+                ORDER BY u.id
+                LIMIT ? OFFSET ?
+        """;
+
+        String sql2 = "SELECT count(*) FROM friendships WHERE id1 = ? OR id2 =?";
+
+        try(Connection connection = DriverManager.getConnection(url, user, password);
+            PreparedStatement statement1 = connection.prepareStatement(sql1);
+            PreparedStatement statement2 = connection.prepareStatement(sql2)){
+
+            int offset = pageable.getPageNumber() * pageable.getPageSize();
+
+            List<Utilizator> lista = new ArrayList<>();
+            long total;
+
+            statement1.setLong(1, userId);
+            statement1.setLong(2, userId);
+            statement1.setLong(3, userId);
+            statement1.setInt(4, pageable.getPageSize());
+            statement1.setInt(5, offset);
+
+            try(ResultSet resultSet1 = statement1.executeQuery() ){
+
+                while(resultSet1.next()){
+                    Long id = resultSet1.getLong("id");
+                    String prenume = resultSet1.getString("first_name");
+                    String nume = resultSet1.getString("last_name");
+
+                    lista.add( new Utilizator(id, prenume, nume));
+                }
+
+            }
+
+            statement2.setLong(1, userId);
+            statement2.setLong(2, userId);
+
+            try(ResultSet resultSet2 = statement2.executeQuery()){
+                resultSet2.next();
+                total = resultSet2.getLong(1);
+            }
+
+            return new Page<>(lista, total);
+
+        } catch (SQLException e){
+            throw translate(e, "findFriendsOnPage");
+        }
+
+    }
 }

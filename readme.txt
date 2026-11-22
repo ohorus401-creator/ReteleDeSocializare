@@ -183,5 +183,15 @@ BUCLE PASTRATE
      - ConsoleUI.runUi pastreaza while(running), bucla meniului.
 
 
+Laborator 6 - paginare
+
+Lista utilizatorilor si lista prietenilor unui utilizator se afiseaza pe pagini,
+cu navigare inainte / inapoi si "Pagina x din y". Paginarea exista doar pentru
+repository.type=DATABASE; pe MEMORY si FILE aplicatia porneste ca inainte, iar
+optiunile de paginare afiseaza un mesaj ca sunt disponibile doar cu DATABASE.
+Dimensiunea paginii se citeste din config.properties (page.size).
+
+
+
 
 

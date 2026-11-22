@@ -2,6 +2,8 @@ package repository;
 
 import domain.Utilizator;
 import exceptions.RepositoryException;
+import util.paging.Page;
+import util.paging.Pageable;
 import validation.Validator;
 
 import java.sql.*;
@@ -11,7 +13,7 @@ import java.util.List;
 /**
  * Repository that keeps the users in a PostgreSQL database.
  */
-public class UtilizatorDbRepository implements Repository<Long, Utilizator>{
+public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator>{
     private final Validator<Utilizator> validator;
     private final String url;
     private final String user;
@@ -213,6 +215,52 @@ public class UtilizatorDbRepository implements Repository<Long, Utilizator>{
         } catch (SQLException e){
             throw translate(e, "update");
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Page<Utilizator> findAllOnPage(Pageable pageable) {
+
+        String sql1 = "SELECT * FROM users ORDER BY id LIMIT ? OFFSET ?";
+        String sql2 = "SELECT count(*) FROM users";
+
+        try(Connection connection = DriverManager.getConnection(url, user, password);
+            PreparedStatement statement1 = connection.prepareStatement(sql1);
+            PreparedStatement statement2 = connection.prepareStatement(sql2) ){
+
+            List<Utilizator> lista = new ArrayList<>();
+
+            int offset = pageable.getPageNumber() * pageable.getPageSize();
+            long total;
+
+            statement1.setInt(1, pageable.getPageSize());
+            statement1.setInt(2, offset);
+
+            try(ResultSet resultSet1 = statement1.executeQuery() ){
+
+                while(resultSet1.next()){
+                    Long id = resultSet1.getLong("id");
+                    String prenume = resultSet1.getString("first_name");
+                    String nume = resultSet1.getString("last_name");
+
+                    lista.add( new Utilizator(id, prenume, nume));
+                }
+
+            }
+
+            try(ResultSet resultSet2 = statement2.executeQuery()){
+                resultSet2.next();
+                total = resultSet2.getLong(1);
+            }
+
+            return new Page<>(lista, total);
+
+        } catch (SQLException e){
+            throw translate(e, "findAllOnPage");
+        }
+
     }
 
 
