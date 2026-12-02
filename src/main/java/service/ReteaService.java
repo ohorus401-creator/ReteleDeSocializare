@@ -17,10 +17,10 @@ public class ReteaService {
     private final Repository<Tuple<Long, Long>, Prietenie> repoPrietenie;
 
     /**
-     * Creates the service.
+     * Creates the main.java.service.
      *
-     * @param repoUser repository of the users
-     * @param repoPrietenie repository of the friendships
+     * @param repoUser main.java.repository of the users
+     * @param repoPrietenie main.java.repository of the friendships
      */
     public ReteaService(Repository<Long, Utilizator> repoUser, Repository<Tuple<Long, Long>, Prietenie> repoPrietenie) {
         this.repoUser = repoUser;

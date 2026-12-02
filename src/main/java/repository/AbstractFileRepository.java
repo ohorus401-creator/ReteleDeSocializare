@@ -44,8 +44,8 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
     protected abstract String createEntityAsString(E entity);
 
     /**
-     * Creates the repository and loads the entities from the file. If the file
-     * does not exist, the repository starts empty. Invalid lines are reported
+     * Creates the main.java.repository and loads the entities from the file. If the file
+     * does not exist, the main.java.repository starts empty. Invalid lines are reported
      * and skipped.
      *
      * @param fileName  the name of the file
@@ -71,7 +71,7 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
         try(Stream<String> stream = Files.lines(Paths.get(fileName), StandardCharsets.UTF_8)) {
             return  stream.collect(Collectors.toList());
         } catch (NoSuchFileException e){
-            //mising file: start with an empty repository
+            //mising file: start with an empty main.java.repository
             return Collections.emptyList();
         } catch (IOException e){
             throw new RepositoryException("Eroare la citirea fisierului: " + fileName, e);

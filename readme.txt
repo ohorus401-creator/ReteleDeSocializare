@@ -65,7 +65,7 @@ obiect oarecare		Utilizator::getId, 	Utilizator::getNume
 
 --Optional
 
-Optional se foloseste in service, unde rezultatul poate lipsi: UserService.findAfterId, removeUser, PrietenieService.exista, removeFriendship, RepositoryFactory (orElseThrow).
+Optional se foloseste in main.java.service, unde rezultatul poate lipsi: UserService.findAfterId, removeUser, PrietenieService.exista, removeFriendship, RepositoryFactory (orElseThrow).
 
 --Template Method vs Function
 
@@ -87,7 +87,7 @@ LABORATOR 5 - BAZA DE DATE (POSTGRESQL, JDBC)
 
 plicatia face acelasi lucru ca la laboratorul 4, dar datele pot fi pastrate si
 intr-o baza de date PostgreSQL. Trecerea intre MEMORY, FILE si DATABASE se face
-doar din config.properties, fara sa se modifice service-ul, UI-ul sau Main.
+doar din config.properties, fara sa se modifice main.java.service-ul, UI-ul sau main.java.Main.
 
 
 
@@ -95,9 +95,9 @@ doar din config.properties, fara sa se modifice service-ul, UI-ul sau Main.
 CONFIGURARE
 
 config.properties (cu parola reala) este in .gitignore.
-In repository se afla config.example.properties, cu aceleasi chei si valori-exemplu.
+In main.java.repository se afla config.example.properties, cu aceleasi chei si valori-exemplu.
 
-  repository.type=DATABASE      (MEMORY, FILE sau DATABASE)
+  main.java.repository.type=DATABASE      (MEMORY, FILE sau DATABASE)
   file.utilizatori
   file.prietenii
   db.url=exemplu.ro
@@ -135,7 +135,7 @@ Baza socialnetwork are doua tabele:
 
         - cu DATABASE aceasta stergere nu mai are nimic de sters.
 
-        - Id-ul utilizatorului este generat de stocare, nu de service:
+        - Id-ul utilizatorului este generat de stocare, nu de main.java.service:
           - DATABASE: coloana IDENTITY; UtilizatorDbRepository.save foloseste
             RETURN_GENERATED_KEYS si pune id-ul primit in entitate;
 
@@ -148,7 +148,7 @@ Baza socialnetwork are doua tabele:
 
         - UserValidator nu mai verifica id-ul, pentru ca el nu exista inainte de save.
 
-        - Validarea: UserService valideaza datele introduse, iar repository-urile DB valideaza
+        - Validarea: UserService valideaza datele introduse, iar main.java.repository-urile DB valideaza
           din nou inainte de save si update, deci o intrare invalida nu ajunge in baza
           indiferent de apelant.
 
@@ -187,11 +187,20 @@ Laborator 6 - paginare
 
 Lista utilizatorilor si lista prietenilor unui utilizator se afiseaza pe pagini,
 cu navigare inainte / inapoi si "Pagina x din y". Paginarea exista doar pentru
-repository.type=DATABASE; pe MEMORY si FILE aplicatia porneste ca inainte, iar
+main.java.repository.type=DATABASE; pe MEMORY si FILE aplicatia porneste ca inainte, iar
 optiunile de paginare afiseaza un mesaj ca sunt disponibile doar cu DATABASE.
 Dimensiunea paginii se citeste din config.properties (page.size).
 
 
+Laborator 7
 
+
+CREATE TABLE friend_requests (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    from_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(10) NOT NULL CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    "date" TIMESTAMP NOT NULL
+);
 
 

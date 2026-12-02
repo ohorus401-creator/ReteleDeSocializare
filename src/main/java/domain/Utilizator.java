@@ -1,8 +1,5 @@
 package domain;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * A user of the network, with an id, a first name and a last name.
  */

@@ -5,12 +5,12 @@ import exceptions.RepositoryException;
 import validation.Validator;
 
 /**
- * File repository for users. Each line has the format id;prenume;nume.
+ * File main.java.repository for users. Each line has the format id;prenume;nume.
  */
 public class UtilizatorFileRepository extends AbstractFileRepository<Long, Utilizator> {
 
     /**
-     * Creates the repository and loads the data from the file.
+     * Creates the main.java.repository and loads the data from the file.
      *
      * @param fileName  the path of the file
      * @param validator validator applied to the entities read from the file

@@ -8,8 +8,13 @@ import exceptions.RepositoryException;
 import exceptions.ValidationException;
 import repository.Repository;
 import exceptions.DuplicateEntityException;
+import util.observer.ChangeEvent;
+import util.observer.ChangeEventType;
+import util.observer.Observable;
+import util.observer.Observer;
 import validation.Validator;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,17 +23,18 @@ import java.util.function.Predicate;
 /**
  * Service that manages the users of the network.
  */
-public class UserService {
+public class UserService implements Observable<ChangeEvent> {
     private final Validator<Utilizator> validator;
     private final Repository<Long, Utilizator> repoUser;
     private final Repository<Tuple<Long, Long>, Prietenie> repoPrietenie;
+    private final List<Observer<ChangeEvent>> observers = new ArrayList<>();
 
     /**
-     * Creates the service.
+     * Creates the main.java.service.
      *
      * @param validator     validator used for the users
-     * @param repoUser      repository of the users
-     * @param repoPrietenie repository of the friendships
+     * @param repoUser      main.java.repository of the users
+     * @param repoPrietenie main.java.repository of the friendships
      */
     public UserService(Validator<Utilizator> validator,  Repository<Long, Utilizator> repoUser, Repository<Tuple<Long, Long>, Prietenie> repoPrietenie){
         this.validator = validator;
@@ -99,5 +105,39 @@ public class UserService {
      */
     public List<Utilizator> cautaUtilizatori(Predicate<Utilizator> criteriu){
         return repoUser.findAll(criteriu);
+    }
+
+    @Override
+    public void addObserver(Observer<ChangeEvent> observer) {
+        observers.add(observer);
+    }
+
+    @Override
+    public void removeObserver(Observer<ChangeEvent> observer) {
+        observers.remove(observer);
+    }
+
+    @Override
+    public void notifyObservers(ChangeEvent event) {
+        observers.forEach(observer -> observer.update(event));
+    }
+
+    /**
+     * Updates the names of an existing user.
+     *
+     * @param id      the id of the user
+     * @param prenume the new first name
+     * @param nume    the new last name
+     * @throws ValidationException   if the new data is not valid
+     * @throws InexistentIdException if no user has the given id
+     * @throws RepositoryException   if updating the user fails
+     */
+    public void updateUser(Long id, String prenume, String nume) {
+        Utilizator user = new Utilizator(id, prenume, nume);
+        validator.validate(user);
+        if (repoUser.update(user) != null) {
+            throw new InexistentIdException("Nu exista un user salvat cu acest id in sistem!");
+        }
+        notifyObservers(new ChangeEvent(ChangeEventType.UPDATE));
     }
 }

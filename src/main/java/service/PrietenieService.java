@@ -24,11 +24,11 @@ public class PrietenieService {
     private final Repository<Long, Utilizator> repoUser;
 
     /**
-     * Creates the service.
+     * Creates the main.java.service.
      *
      * @param validator validator used for the friendships
-     * @param repoPrietenie repository of the friendships
-     * @param repoUser repository of the users
+     * @param repoPrietenie main.java.repository of the friendships
+     * @param repoUser main.java.repository of the users
      */
     public PrietenieService(Validator<Prietenie> validator, Repository<Tuple<Long,Long>, Prietenie> repoPrietenie, Repository<Long, Utilizator> repoUser) {
         this.validator = validator;

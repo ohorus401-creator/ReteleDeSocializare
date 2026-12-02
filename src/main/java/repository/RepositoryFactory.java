@@ -1,5 +1,6 @@
 package repository;
 
+import domain.CererePrietenie;
 import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
@@ -17,7 +18,7 @@ import java.util.function.Supplier;
 
 /**
  * Factory that creates the repositories of the application.
- * It is the only class that knows the repository types.
+ * It is the only class that knows the main.java.repository types.
  * The type of persistence and its parameters are read from config.properties.
  */
 public class RepositoryFactory {
@@ -72,9 +73,9 @@ public class RepositoryFactory {
     }
 
     /**
-     * Creates the repository of the users, for the configured persistence type.
+     * Creates the main.java.repository of the users, for the configured persistence type.
      * @param validator validator used for the users
-     * @return the repository of the users
+     * @return the main.java.repository of the users
      * @throws RepositoryException if the configuration file cannot be read,
      *                             a required key is missing or the persistence type is unknown
      */
@@ -92,7 +93,7 @@ public class RepositoryFactory {
     }
 
     /**
-     * Creates the paging repository for users
+     * Creates the paging main.java.repository for users
      *
      * @param validator validator used for users
      * @return empty if the persistence type isn't DATABASE
@@ -112,10 +113,10 @@ public class RepositoryFactory {
     }
 
     /**
-     * Creates the repository of the friendships, for the configured persistence type.
+     * Creates the main.java.repository of the friendships, for the configured persistence type.
      *
      * @param validator validator used for the friendships
-     * @return the repository of the friendships
+     * @return the main.java.repository of the friendships
      * @throws RepositoryException if the configuration file cannot be read,
      *                             a required key is missing or the persistence type is unknown
      */
@@ -134,7 +135,7 @@ public class RepositoryFactory {
     }
 
     /**
-     * Creates the paging repository for friendships
+     * Creates the paging main.java.repository for friendships
      *
      * @param validator validator used for friendship
      * @return empty if the persistence type isn't DATABASE
@@ -152,4 +153,21 @@ public class RepositoryFactory {
                 getValue("db.url"),getValue("db.user"),getValue("db.password")));
 
     }
+
+    /**
+     * Creates the repository of the friend requests. It exists only for the DATABASE persistence.
+     *
+     * @param validator validator used for the requests
+     * @return an empty Optional if the persistence type is not DATABASE
+     * @throws RepositoryException if the configuration is wrong or a required key is missing
+     */
+    public Optional<Repository<Long, CererePrietenie>> createCererePrietenieRepository(
+            Validator<CererePrietenie> validator) {
+        if (getType() != RepositoryType.DATABASE) {
+            return Optional.empty();
+        }
+        return Optional.of(new CererePrietenieDbRepository(validator,
+                getValue("db.url"), getValue("db.user"), getValue("db.password")));
+    }
+
 }

@@ -22,7 +22,7 @@ public interface Repository<ID, E extends Entity<ID>>{
     List<E> findAll();
 
     /**
-     * Saves an entity in the repository.
+     * Saves an entity in the main.java.repository.
      * @param entity the entity to save
      * @return the existing entity if its id is already in use or
      *         null if the entity was successfully saved
@@ -31,7 +31,7 @@ public interface Repository<ID, E extends Entity<ID>>{
     E save(E entity);
 
     /**
-     * Deletes an entity from the repository by the id given.
+     * Deletes an entity from the main.java.repository by the id given.
      * @param id the id of the entity to be deleted
      * @return the deleted entity or null if no entity had the given id
      * @throws IllegalArgumentException if the id is null
@@ -49,7 +49,7 @@ public interface Repository<ID, E extends Entity<ID>>{
     }
 
     /**
-     * Updates an entity in the repository.
+     * Updates an entity in the main.java.repository.
      * @param entity the entity to update
      * @return null if the entity was updated, or the given entity
      *         if no entity with its id exists

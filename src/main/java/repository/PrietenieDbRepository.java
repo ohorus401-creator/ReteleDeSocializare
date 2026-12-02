@@ -1,5 +1,7 @@
 package repository;
 
+import domain.Prietenie;
+import domain.Tuple;
 import domain.Utilizator;
 import exceptions.RepositoryException;
 import util.paging.Page;
@@ -7,30 +9,31 @@ import util.paging.Pageable;
 import validation.Validator;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Repository that keeps the users in a PostgreSQL database.
+ * Repository that keeps the friendships in a PostgreSQL database.
  */
-public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator>{
-    private final Validator<Utilizator> validator;
+public class PrietenieDbRepository implements Repository<Tuple<Long,Long>, Prietenie>, FriendsPagingRepository {
+    private final Validator<Prietenie> validator;
     private final String url;
     private final String user;
     private final String password;
 
     /**
-     * Creates the repository.
+     * Creates the main.java.repository.
      *
      * @param validator validator used for the entities
      * @param url       the database url
      * @param user      the database user
      * @param password  the database password
      */
-    public UtilizatorDbRepository(Validator<Utilizator> validator, String url, String user, String password) {
+    public PrietenieDbRepository(Validator<Prietenie> validator, String url, String user, String password) {
         this.validator = validator;
-        this.user = user;
         this.url = url;
+        this.user = user;
         this.password = password;
     }
 
@@ -52,31 +55,35 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      * @throws IllegalArgumentException if the id is null
      */
     @Override
-    public Utilizator findOne(Long id){
-        if( id == null ){
-            throw new IllegalArgumentException("Eroare: Id ul este null!");
-        }
+    public Prietenie findOne(Tuple<Long, Long> id) {
 
-        String sql = "SELECT * FROM users WHERE id = ?";
+        if (id == null) {
+            throw new IllegalArgumentException("Id ul nu poate fi nul!");
+        }
+        String sql = "SELECT * FROM friendships WHERE id1 = ? AND id2 = ?";
+
+        Long id1 = id.getE1();
+        Long id2 = id.getE2();
+
         try(Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql)){
 
-            statement.setLong(1,id);
+            statement.setLong(1, id1);
+            statement.setLong(2, id2);
 
             try(ResultSet resultSet = statement.executeQuery()){
-
-                if(resultSet.next()){
-                    return new Utilizator(id, resultSet.getString("first_name"),
-                            resultSet.getString("last_name"));
+                if(resultSet.next()) {
+                    return new Prietenie(id1, id2, resultSet.getTimestamp("friends_from")
+                            .toLocalDateTime());
                 }
-
-                return null;
-
             }
 
-        } catch ( SQLException e){
+            return null;
+
+        } catch (SQLException e){
             throw translate(e, "findOne");
         }
+
     }
 
     /**
@@ -85,28 +92,28 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      * @throws RepositoryException if the database operation fails
      */
     @Override
-    public List<Utilizator> findAll() {
+    public List<Prietenie> findAll() {
 
-        String sql = "SELECT * FROM users ORDER BY id";
-        List<Utilizator> lista = new ArrayList<>();
+        String sql = "SELECT * FROM friendships ORDER BY id1, id2";
+        List<Prietenie> lista = new ArrayList<>();
 
         try(Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql)){
 
             try(ResultSet resultSet = statement.executeQuery()){
-
                 while(resultSet.next()){
-                    Long id = resultSet.getLong("id");
-                    String prenume = resultSet.getString("first_name");
-                    String nume = resultSet.getString("last_name");
+                    Long id1 = resultSet.getLong("id1");
+                    Long id2 = resultSet.getLong("id2");
+                    LocalDateTime data = resultSet.getTimestamp("friends_from")
+                            .toLocalDateTime();
 
-                    lista.add( new Utilizator(id, prenume, nume));
+                    lista.add(new Prietenie(id1, id2, data));
                 }
-
-                return lista;
             }
 
-        }catch (SQLException e){
+        return lista;
+
+        } catch (SQLException e){
             throw translate(e, "findAll");
         }
     }
@@ -118,32 +125,31 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      * @throws IllegalArgumentException if the entity is null
      */
     @Override
-    public Utilizator save(Utilizator entity) {
-        if (entity == null){
-            throw new IllegalArgumentException("Entitatea introdusa nu trebuie sa fie null!");
+    public Prietenie save(Prietenie entity) {
+        if (entity == null) {
+            throw new IllegalArgumentException("Entitatea nu poate fi null!");
         }
 
         validator.validate(entity);
 
-        String sql = "INSERT INTO users (first_name, last_name) VALUES (?,?)";
+        if(findOne(entity.getId()) != null){
+            return entity;
+        }
+
+        String sql = "INSERT INTO friendships (id1,id2,friends_from) VALUES(?,?,?)";
 
         try(Connection connection = DriverManager.getConnection(url, user, password);
-            PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
+            PreparedStatement statement = connection.prepareStatement(sql)){
 
-            statement.setString(1, entity.getPrenume());
-            statement.setString(2, entity.getNume());
+            statement.setLong(1,entity.getIdUser1());
+            statement.setLong(2, entity.getIdUser2());
+            statement.setTimestamp(3, Timestamp.valueOf(entity.getData()));
 
             statement.executeUpdate();
 
-            try(ResultSet keys = statement.getGeneratedKeys()){
-                if (keys.next()) {
-                    entity.setId(keys.getLong(1));
-                }
-            }
-
             return null;
 
-        }catch (SQLException e){
+        } catch (SQLException e){
             throw translate(e, "save");
         }
     }
@@ -155,54 +161,56 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      * @throws IllegalArgumentException if the id is null
      */
     @Override
-    public Utilizator delete(Long id){
-        if (id == null) {
-            throw new IllegalArgumentException("Id ul nu poate fi null!");
+    public Prietenie delete(Tuple<Long, Long> id) {
+        if (id == null){
+            throw new IllegalArgumentException("Id ul nu trebuie sa fie null!");
         }
 
-        Utilizator u = findOne(id);
-        if(u == null){
+        Prietenie p = findOne(id);
+        if( p == null){
             return null;
         }
 
-        String sql = "DELETE FROM users WHERE id = ?";
+        String sql = "DELETE FROM friendships WHERE id1 = ? AND id2 = ?";
 
         try(Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql)){
 
-            statement.setLong(1, id);
+            statement.setLong(1, id.getE1());
+            statement.setLong(2, id.getE2());
+
             statement.executeUpdate();
 
-            return u;
+            return p;
 
         } catch (SQLException e){
             throw translate(e, "delete");
         }
-
     }
+
 
     /**
      * {@inheritDoc}
      *
      * @throws RepositoryException if the database operation fails
-     * @throws IllegalArgumentException if the entity or its id is null
+     * @throws IllegalArgumentException if the entity is null
      */
     @Override
-    public Utilizator update(Utilizator entity){
-        if (entity == null || entity.getId() == null) {
+    public Prietenie update(Prietenie entity){
+        if (entity == null) {
             throw new IllegalArgumentException("Entitatea nu poate fi null!");
         }
 
         validator.validate(entity);
 
-        String sql = "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?";
+        String sql = "UPDATE friendships SET friends_from= ? WHERE id1 = ? AND id2 = ?";
 
         try(Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement = connection.prepareStatement(sql)){
 
-            statement.setString(1, entity.getPrenume());
-            statement.setString(2, entity.getNume());
-            statement.setLong(3, entity.getId());
+            statement.setTimestamp(1,Timestamp.valueOf(entity.getData()));
+            statement.setLong(2, entity.getIdUser1());
+            statement.setLong(3, entity.getIdUser2());
 
             int nr = statement.executeUpdate();
 
@@ -221,22 +229,37 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      * {@inheritDoc}
      */
     @Override
-    public Page<Utilizator> findAllOnPage(Pageable pageable) {
+    public Page<Utilizator> findFriendsOnPage(Long userId, Pageable pageable){
 
-        String sql1 = "SELECT * FROM users ORDER BY id LIMIT ? OFFSET ?";
-        String sql2 = "SELECT count(*) FROM users";
+        if ( userId == null){
+            throw new IllegalArgumentException("Id ul nu poate fi null!");
+        }
+
+        String sql1 = """
+                SELECT u.id, u.first_name, u.last_name
+                FROM friendships f
+                JOIN users u ON u.id = CASE WHEN f.id1 = ? THEN f.id2 ELSE f.id1 END
+                WHERE f.id1 = ? OR f.id2 = ?
+                ORDER BY u.id
+                LIMIT ? OFFSET ?
+        """;
+
+        String sql2 = "SELECT count(*) FROM friendships WHERE id1 = ? OR id2 =?";
 
         try(Connection connection = DriverManager.getConnection(url, user, password);
             PreparedStatement statement1 = connection.prepareStatement(sql1);
-            PreparedStatement statement2 = connection.prepareStatement(sql2) ){
-
-            List<Utilizator> lista = new ArrayList<>();
+            PreparedStatement statement2 = connection.prepareStatement(sql2)){
 
             int offset = pageable.getPageNumber() * pageable.getPageSize();
+
+            List<Utilizator> lista = new ArrayList<>();
             long total;
 
-            statement1.setInt(1, pageable.getPageSize());
-            statement1.setInt(2, offset);
+            statement1.setLong(1, userId);
+            statement1.setLong(2, userId);
+            statement1.setLong(3, userId);
+            statement1.setInt(4, pageable.getPageSize());
+            statement1.setInt(5, offset);
 
             try(ResultSet resultSet1 = statement1.executeQuery() ){
 
@@ -250,6 +273,9 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
 
             }
 
+            statement2.setLong(1, userId);
+            statement2.setLong(2, userId);
+
             try(ResultSet resultSet2 = statement2.executeQuery()){
                 resultSet2.next();
                 total = resultSet2.getLong(1);
@@ -258,10 +284,8 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
             return new Page<>(lista, total);
 
         } catch (SQLException e){
-            throw translate(e, "findAllOnPage");
+            throw translate(e, "findFriendsOnPage");
         }
 
     }
-
-
 }

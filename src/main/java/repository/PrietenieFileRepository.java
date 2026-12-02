@@ -9,13 +9,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 
 /**
- * File repository for friendships. Each line has the format
+ * File main.java.repository for friendships. Each line has the format
  * idUser1;idUser2;date, where the date is in ISO format.
  */
 public class PrietenieFileRepository extends AbstractFileRepository<Tuple<Long,Long>, Prietenie> {
 
     /**
-     * Creates the repository and loads the data from the file.
+     * Creates the main.java.repository and loads the data from the file.
      *
      * @param fileName  the path of the file
      * @param validator validator applied to the entities read from the file
