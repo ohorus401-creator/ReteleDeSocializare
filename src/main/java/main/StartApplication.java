@@ -39,30 +39,43 @@ public class StartApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         try {
+            //Repository factory
             RepositoryFactory factory = new RepositoryFactory();
 
+            //Validatoare
             UserValidator userValidator = new UserValidator();
             PrietenieValidator prietenieValidator = new PrietenieValidator();
 
-            Repository<Long, Utilizator> repoUser = factory.createUtilizatorRepository(userValidator);
+            //Utilizator si prietenie repositories facute pe baza repo factory
+            Repository<Long, Utilizator> repoUser =
+                    factory.createUtilizatorRepository(userValidator);
             Repository<Tuple<Long, Long>, Prietenie> repoPrietenie =
                     factory.createPrietenieRepository(prietenieValidator);
 
+            //Creearea service urilor pentru Utilizator, Prietenie si Retea
             UserService userService = new UserService(userValidator, repoUser, repoPrietenie);
             PrietenieService prietenieService = new PrietenieService(prietenieValidator, repoPrietenie, repoUser);
             ReteaService reteaService = new ReteaService(repoUser, repoPrietenie);
+
+            //Eliminarea prieteniilor orfane, daca acestea exista, valabil pentru modurile
+            //de persistenta MEMORY si FILE
             prietenieService.removeOrphanFriendships();
 
+            //Creearea repository lor de paging pentru Utilizator si Prietenie, daca tipul
+            // de persistenta este DATABASE.
             Optional<PagingRepository<Long, Utilizator>> pagingUsers =
                     factory.createUtilizatorPagingRepository(userValidator);
             Optional<FriendsPagingRepository> pagingFriends =
                     factory.createPrieteniePagingRepository(prietenieValidator);
 
+            //Daca cele doua repository uri de paging exista, se creeaza service ul
+            //Altfel acesta ramane cu valoarea null, pentru a putea fi transmis controller ului
             PagingService pagingService = null;
             if (pagingUsers.isPresent() && pagingFriends.isPresent()) {
                 pagingService = new PagingService(pagingUsers.get(), pagingFriends.get());
             }
 
+            //Validator pentru cererile de prietenie
             Validator<CererePrietenie> cerereValidator = c -> {
                 List<String> erori = new ArrayList<>();
                 if (c.getFrom() == null || c.getTo() == null) {
@@ -76,13 +89,19 @@ public class StartApplication extends Application {
                 }
             };
 
+            //Creeaza optional Repository ul de cereri de prietenie, daca tipul de
+            //persistenta este DATABASE
             Optional<Repository<Long, CererePrietenie>> repoCereri =
                     factory.createCererePrietenieRepository(cerereValidator);
+
+            //Daca s a creat repository ul pentru cereri de prietenie, se creeaza si service ul
+            //Altfel service ul are valoarea null, pentru a putea fi transmis mai departe
             CererePrietenieService cerereService = null;
             if (repoCereri.isPresent()) {
                 cerereService = new CererePrietenieService(repoCereri.get(), repoUser, repoPrietenie, prietenieService);
             }
 
+            //Citeste dimensiunea paginii din config.properties
             int pageSize = factory.getPageSize();
 
             FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("main-view.fxml"));

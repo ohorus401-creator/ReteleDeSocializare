@@ -27,14 +27,15 @@ public class UserService implements Observable<ChangeEvent> {
     private final Validator<Utilizator> validator;
     private final Repository<Long, Utilizator> repoUser;
     private final Repository<Tuple<Long, Long>, Prietenie> repoPrietenie;
+    //Declara lista de observeri
     private final List<Observer<ChangeEvent>> observers = new ArrayList<>();
 
     /**
-     * Creates the main.java.service.
+     * Creates the service.
      *
      * @param validator     validator used for the users
-     * @param repoUser      main.java.repository of the users
-     * @param repoPrietenie main.java.repository of the friendships
+     * @param repoUser      repository of the users
+     * @param repoPrietenie repository of the friendships
      */
     public UserService(Validator<Utilizator> validator,  Repository<Long, Utilizator> repoUser, Repository<Tuple<Long, Long>, Prietenie> repoPrietenie){
         this.validator = validator;
@@ -61,6 +62,7 @@ public class UserService implements Observable<ChangeEvent> {
             throw new DuplicateEntityException("ID ul utilizatorului exista deja in sistem!");
         }
 
+        notifyObservers(new ChangeEvent(ChangeEventType.ADD));
         return user.getId();
     }
 
@@ -79,6 +81,8 @@ public class UserService implements Observable<ChangeEvent> {
         repoPrietenie.findAll().stream()
                 .filter(p -> Objects.equals(p.getIdUser1(), id) || Objects.equals(p.getIdUser2(), id))
                 .forEach(p -> repoPrietenie.delete(p.getId()));
+
+        notifyObservers(new ChangeEvent(ChangeEventType.DELETE));
     }
 
     /**

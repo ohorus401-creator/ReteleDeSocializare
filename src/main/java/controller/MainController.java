@@ -93,10 +93,12 @@ public class MainController implements Observer<ChangeEvent> {
         this.cerereService = cerereService;
         this.pageSize = pageSize;
         userService.addObserver(this);
+        //afiseaza prima pagina
         loadPage();
     }
 
     private void loadPage() {
+        // daca tipul de persistenta nu e DATABASE
         if (pagingService == null) {
             previousButton.setDisable(true);
             nextButton.setDisable(true);
@@ -105,7 +107,9 @@ public class MainController implements Observer<ChangeEvent> {
             return;
         }
         try {
+            //cere service ului pagina <curentPage> cu <pageSize> elemente
             Page<Utilizator> page = pagingService.getUsersPage(currentPage, pageSize);
+            //calculeaza numarul total de pagini, minim o pagina
             int totalPages = Math.max(1, pagingService.nrPagini(page.getTotalNumberOfElements(), pageSize));
 
             if (currentPage >= totalPages) {
@@ -113,9 +117,13 @@ public class MainController implements Observer<ChangeEvent> {
                 page = pagingService.getUsersPage(currentPage, pageSize);
             }
 
+            //populeaza tabelul cu elementele de pe pagina
             model.setAll(page.getElementsOnPage());
+
             pageLabel.setText("Pagina " + (currentPage + 1) + " din " + totalPages);
+            //ascunde butonul inapoi daca nu mai sunt pagini
             previousButton.setDisable(currentPage == 0);
+            //ascunde butonul inainte daca nu mai sunt pagini
             nextButton.setDisable(currentPage + 1 >= totalPages);
             statusLabel.setText("");
         } catch (RepositoryException | IllegalArgumentException e) {
@@ -148,9 +156,10 @@ public class MainController implements Observer<ChangeEvent> {
         loadPage();
     }
 
-    private Stage owner() {
-        Window window = usersTable.getScene() == null ? null : usersTable.getScene().getWindow();
-        return window instanceof Stage ? (Stage) window : null;
+    private Window owner() {
+        // obtine fereastra curenta
+        return usersTable.getScene() == null ? null : usersTable.getScene().getWindow();
+
     }
 
     /**
@@ -185,12 +194,17 @@ public class MainController implements Observer<ChangeEvent> {
             return;
         }
 
+        //construieste un alert de comfirmare a decisiei
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
                 "Stergi utilizatorul " + selected.getPrenume() + " " + selected.getNume() + "?",
                 ButtonType.YES, ButtonType.NO);
+        //il leaga de fereastra principala
         confirm.initOwner(owner());
+
+        //preia decizia din alerta
         Optional<ButtonType> answer = confirm.showAndWait();
 
+        //daca raspunsul est yes, se sterge user ul
         if (answer.isPresent() && answer.get() == ButtonType.YES) {
             try {
                 userService.removeUser(selected.getId());
@@ -215,6 +229,7 @@ public class MainController implements Observer<ChangeEvent> {
             return;
         }
         try {
+            //porneste fereastra pentru cererile de prietenie
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/main/friends-view.fxml"));
             Scene scene = new Scene(loader.load());
 
@@ -222,6 +237,7 @@ public class MainController implements Observer<ChangeEvent> {
             stage.setTitle("Prieteni si cereri");
             stage.setScene(scene);
 
+            //incarca controlerul pentru cereri de prietenie
             FriendsController controller = loader.getController();
             controller.setServices(pagingService, cerereService, selected, stage, pageSize);
             stage.show();
@@ -232,6 +248,7 @@ public class MainController implements Observer<ChangeEvent> {
 
     private void showEditWindow(Utilizator user) {
         try {
+            //incarca fereastra pentru editarea unui utilizator
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/main/edit-user-view.fxml"));
             Scene scene = new Scene(loader.load());
 
@@ -241,6 +258,7 @@ public class MainController implements Observer<ChangeEvent> {
             stage.initOwner(owner());
             stage.setScene(scene);
 
+            //incarca controller ul pentru editare utilizator
             EditUserController controller = loader.getController();
             controller.setService(userService, stage, user);
             stage.show();

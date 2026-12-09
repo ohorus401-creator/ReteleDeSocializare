@@ -50,11 +50,13 @@ public class CererePrietenieService implements Observable<ChangeEvent> {
         this.prietenieService = prietenieService;
     }
 
+    //verifica daca utilizatorul exista
     private void exista(Long id) {
         Optional.ofNullable(repoUser.findOne(id))
                 .orElseThrow(() -> new InexistentIdException("Utilizatorul cu id ul " + id + " nu exista!"));
     }
 
+    //verifica daca exista o cerere de prietenie intre 2 useri a si b
     private boolean implicaPerechea(CererePrietenie c, Long a, Long b) {
         return (c.getFrom().equals(a) && c.getTo().equals(b))
                 || (c.getFrom().equals(b) && c.getTo().equals(a));
@@ -87,8 +89,10 @@ public class CererePrietenieService implements Observable<ChangeEvent> {
             throw new DuplicateEntityException("Utilizatorii sunt deja prieteni!");
         }
 
+        //verificam daca exista deja o cerere de prietenie initiata de unul dintre cei 2 useri
         boolean existaPending = repoCereri.findAll().stream()
                 .anyMatch(c -> c.getStatus() == StatusCerere.PENDING && implicaPerechea(c, from, to));
+
         if (existaPending) {
             throw new DuplicateEntityException("Exista deja o cerere in asteptare intre cei doi utilizatori!");
         }
@@ -113,6 +117,7 @@ public class CererePrietenieService implements Observable<ChangeEvent> {
         CererePrietenie cerere = Optional.ofNullable(repoCereri.findOne(requestId))
                 .orElseThrow(() -> new InexistentIdException("Cererea nu exista!"));
 
+        //plasa de siguranata, in orice caz
         if (!cerere.getTo().equals(responderId)) {
             throw new ValidationException(List.of("Doar destinatarul poate raspunde la cerere!"));
         }
@@ -120,11 +125,16 @@ public class CererePrietenieService implements Observable<ChangeEvent> {
             throw new ValidationException(List.of("Cererea a primit deja un raspuns!"));
         }
 
+        //adauga prietenia daca raspunsul e approved
         if (accept) {
             prietenieService.addFriendship(cerere.getFrom(), cerere.getTo());
         }
+        //se sedeaza statusul cererii
         cerere.setStatus(accept ? StatusCerere.APPROVED : StatusCerere.REJECTED);
+
+        //se actualizeza statusul cererii in repository
         repoCereri.update(cerere);
+        //se notifica schimbarea
         notifyObservers(new ChangeEvent(ChangeEventType.UPDATE));
     }
 
