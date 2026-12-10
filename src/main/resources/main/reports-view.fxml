@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Label?>
+
+
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<TabPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+         fx:controller="controller.ReportsController"
+         tabClosingPolicy="UNAVAILABLE" prefWidth="720" prefHeight="480">
+
+    <tabs>
+        <Tab text="Top utilizatori">
+            <content>
+                <VBox>
+                    <HBox spacing="10">
+                        <Label text="N:"/>
+                        <Spinner fx:id="topSpinner" editable="true" prefWidth="90"/>
+                        <Button text="Afiseaza" onAction="#onTop"/>
+                    </HBox>
+
+                    <TableView fx:id="topTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="topLastNameColumn" text="Nume"/>
+                            <TableColumn fx:id="topFirstNameColumn" text="Prenume"/>
+                            <TableColumn fx:id="topCountColumn" text="Prieteni"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </content>
+        </Tab>
+
+        <Tab text="Istoric">
+            <content>
+                <VBox spacing="10">
+                    <HBox spacing="20">
+                        <Label text="De la:"/>
+                        <DatePicker fx:id="datePicker1" prefWidth="150"/>
+                        <Label text="Pana la:"/>
+                        <DatePicker fx:id="datePicker2" prefWidth="150"/>
+                        <Button text="Afiseaza" onAction="#onHistory"/>
+                    </HBox>
+
+                    <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="historyDateColumn" text="Data"/>
+                            <TableColumn fx:id="historyTypeColumn" text="Tip"/>
+                            <TableColumn fx:id="historyIDAltColumn" text="Cu"/>
+                            <TableColumn fx:id="historyStatusColumn" text="Status"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </content>
+        </Tab>
+
+        <Tab text="Sugestii">
+            <content>
+                <VBox>
+                    <TableView fx:id="suggestionTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="suggLastNameColumn" text="Nume"/>
+                            <TableColumn fx:id="suggFirstNameColumn" text="Prenume"/>
+                            <TableColumn fx:id="suggCountColumn" text="Prieteni comuni"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </content>
+        </Tab>
+
+        <Tab text="Statistici">
+            <VBox spacing="20">
+                <PieChart fx:id="statsPieChart" title="Numar de cereri pe fiecare status"/>
+                <BarChart fx:id="statsBarChart" title="Numar de prietenii create in fiecare luna">
+                    <xAxis>
+                        <CategoryAxis/>
+                    </xAxis>
+                    <yAxis>
+                        <NumberAxis/>
+                    </yAxis>
+                </BarChart>
+            </VBox>
+        </Tab>
+    </tabs>
+
+</TabPane>

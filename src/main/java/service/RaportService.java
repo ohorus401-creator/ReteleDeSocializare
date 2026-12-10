@@ -165,6 +165,7 @@ public class RaportService {
 
         return comuni.entrySet().stream()
                 .map(e -> new Suggestions(repoUser.findOne(e.getKey()),e.getValue()))
+                .distinct()
                 .sorted(Comparator.comparing(Suggestions::prieteniComuni)
                         .reversed()
                         .thenComparing(s -> s.user().getNume())

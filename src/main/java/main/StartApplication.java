@@ -16,11 +16,7 @@ import repository.FriendsPagingRepository;
 import repository.PagingRepository;
 import repository.Repository;
 import repository.RepositoryFactory;
-import service.CererePrietenieService;
-import service.PagingService;
-import service.PrietenieService;
-import service.ReteaService;
-import service.UserService;
+import service.*;
 import validation.PrietenieValidator;
 import validation.UserValidator;
 import validation.Validator;
@@ -97,8 +93,10 @@ public class StartApplication extends Application {
             //Daca s a creat repository ul pentru cereri de prietenie, se creeaza si service ul
             //Altfel service ul are valoarea null, pentru a putea fi transmis mai departe
             CererePrietenieService cerereService = null;
+            RaportService raportService = null;
             if (repoCereri.isPresent()) {
                 cerereService = new CererePrietenieService(repoCereri.get(), repoUser, repoPrietenie, prietenieService);
+                raportService = new RaportService(repoUser,repoPrietenie,repoCereri.get());
             }
 
             //Citeste dimensiunea paginii din config.properties
@@ -108,7 +106,8 @@ public class StartApplication extends Application {
             Scene scene = new Scene(loader.load(), 600, 400);
 
             MainController controller = loader.getController();
-            controller.setServices(userService, prietenieService, reteaService, pagingService, cerereService, pageSize);
+            controller.setServices(userService, prietenieService,
+                    reteaService, pagingService, cerereService, raportService, pageSize);
 
             stage.setTitle("Retea de socializare");
             stage.setScene(scene);

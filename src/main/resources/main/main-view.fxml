@@ -22,6 +22,7 @@
         <Button text="Modifica" onAction="#onEdit"/>
         <Button text="Sterge" onAction="#onDelete"/>
         <Button text="Prieteni si cereri" onAction="#onFriends"/>
+        <Button text="Rapoarte" onAction="#onReports"/>
     </HBox>
 
     <HBox spacing="10" alignment="CENTER">

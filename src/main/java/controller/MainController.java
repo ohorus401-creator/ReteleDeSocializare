@@ -5,6 +5,7 @@ import exceptions.InexistentIdException;
 import exceptions.RepositoryException;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -18,11 +19,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import service.CererePrietenieService;
-import service.PagingService;
-import service.PrietenieService;
-import service.ReteaService;
-import service.UserService;
+import service.*;
 import util.observer.ChangeEvent;
 import util.observer.Observer;
 import util.paging.Page;
@@ -39,6 +36,7 @@ public class MainController implements Observer<ChangeEvent> {
     private ReteaService reteaService;
     private PagingService pagingService;
     private CererePrietenieService cerereService;
+    private RaportService raportService;
     private int pageSize;
 
     private final ObservableList<Utilizator> model = FXCollections.observableArrayList();
@@ -85,12 +83,13 @@ public class MainController implements Observer<ChangeEvent> {
      */
     public void setServices(UserService userService, PrietenieService prietenieService,
                             ReteaService reteaService, PagingService pagingService,
-                            CererePrietenieService cerereService, int pageSize) {
+                            CererePrietenieService cerereService, RaportService raportService, int pageSize) {
         this.userService = userService;
         this.prietenieService = prietenieService;
         this.reteaService = reteaService;
         this.pagingService = pagingService;
         this.cerereService = cerereService;
+        this.raportService = raportService;
         this.pageSize = pageSize;
         userService.addObserver(this);
         //afiseaza prima pagina
@@ -263,6 +262,35 @@ public class MainController implements Observer<ChangeEvent> {
             controller.setService(userService, stage, user);
             stage.show();
         } catch (IOException e) {
+            MessageAlert.showErrorMessage(owner(), "Fereastra nu a putut fi deschisa: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void onReports() {
+        Utilizator selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            MessageAlert.showErrorMessage(owner(), "Selecteaza mai intai un utilizator!");
+            return;
+        }
+        if (raportService == null) {
+            MessageAlert.showErrorMessage(owner(), "Rapoartele sunt disponibile doar cu DATABASE!");
+            return;
+        }
+
+        try{
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/main/reports-view.fxml"));
+            Scene scene = new Scene(loader.load());
+
+            Stage stage = new Stage();
+            stage.setTitle("Rapoarte");
+            stage.setScene(scene);
+
+            //incarca controlerul pentru rapoarte
+            ReportsController controller = loader.getController();
+            controller.setServices(raportService, selected, stage);
+            stage.show();
+        } catch (IOException e){
             MessageAlert.showErrorMessage(owner(), "Fereastra nu a putut fi deschisa: " + e.getMessage());
         }
     }
